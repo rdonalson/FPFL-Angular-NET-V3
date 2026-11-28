@@ -3,7 +3,7 @@
 #   1. the api-net-secret (database connection string + JWT signing key)
 #   2. DNS records for ui-ng / api-net (Azure DNS zone, or printed for your registrar)
 #
-# NOTE: UI-NG and API-NET share nodepool1 with the React/Java apps. This script used to
+# NOTE: UI-NG and API-NET share the apppool node pool with the React/Java apps. This script used to
 # create a dedicated "netpool" node pool; that pool was removed to cut costs (Nov 2026).
 # Do NOT add a node pool here, and keep nodeSelector/tolerations out of the deployments.
 # Building images and deploying is done by the GitHub Actions workflows in .github/workflows.

@@ -471,7 +471,7 @@ Both applications ship through **GitHub Actions → Azure Container Registry →
 
 ### **Cluster Layout**
 
-- Shares the `fpfl-cluster` and its `nodepool1` (`Standard_B2s`, autoscaling 2–3 nodes) with the React/Java apps — no dedicated node pool, nodeSelector or tolerations
+- Shares the `fpfl-cluster` and its `apppool` node pool (`Standard_B2s`, 64 GB OS disks, autoscaling 2–3 nodes) with the React/Java apps — no dedicated node pool, nodeSelector or tolerations
 - Namespace: **`fpfl`**
 - Deployments: `api-net` and `ui-ng`, both on container port **8080**, running as **non‑root**, with readiness/liveness probes (`/health`, `/`, `/healthz`) and CPU/memory requests and limits
 - Services: `fpfl-api-net-service`, `fpfl-ui-ng-service`

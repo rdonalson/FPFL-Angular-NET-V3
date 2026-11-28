@@ -267,7 +267,7 @@ Pushes to `master` touching `UI-NG/**` or `k8s/ui-ng/**` trigger [`build-push-ui
 2. Azure login → set AKS context (`fpfl-cluster`) → `kubectl apply` the UI service, deployment, and ingress
 3. `kubectl rollout restart deployment/ui-ng -n fpfl` and wait for `rollout status`
 
-The pod runs on the shared `nodepool1` node pool behind the nginx ingress at `ui-ng.ledger-finance.com`. Full pipeline details are in the [root README](../README.md#-cicd-pipeline).
+The pod runs on the shared `apppool` node pool behind the nginx ingress at `ui-ng.ledger-finance.com`. Full pipeline details are in the [root README](../README.md#-cicd-pipeline).
 
 ---
 

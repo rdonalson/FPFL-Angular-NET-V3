@@ -430,7 +430,7 @@ Pushes to `master` that touch `API-NET/**` or `k8s/api-net/**` trigger [`build-p
 3. Azure login → set AKS context (`fpfl-cluster`) → confirm `api-net-secret` exists → `kubectl apply` the service, deployment, and ingress
 4. `kubectl rollout restart deployment/api-net -n fpfl` and wait for `rollout status`
 
-In the cluster the pod runs on the shared `nodepool1` node pool; readiness uses `/health` (database included) and liveness uses `/` so a database outage doesn't restart the pod. Full pipeline details are in the [root README](../README.md#-cicd-pipeline).
+In the cluster the pod runs on the shared `apppool` node pool; readiness uses `/health` (database included) and liveness uses `/` so a database outage doesn't restart the pod. Full pipeline details are in the [root README](../README.md#-cicd-pipeline).
 
 ---
 
