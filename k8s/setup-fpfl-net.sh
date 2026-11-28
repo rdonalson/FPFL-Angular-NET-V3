@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # One-time cluster setup for UI-NG (Angular) and API-NET (.NET), next to the React/Java apps:
-#   1. a dedicated 2-node pool (netpool) that only these two apps run on
-#   2. the api-net-secret (database connection string + JWT signing key)
-#   3. DNS records for ui-ng / api-net (Azure DNS zone, or printed for your registrar)
+#   1. the api-net-secret (database connection string + JWT signing key)
+#   2. DNS records for ui-ng / api-net (Azure DNS zone, or printed for your registrar)
+#
+# NOTE: UI-NG and API-NET share nodepool1 with the React/Java apps. This script used to
+# create a dedicated "netpool" node pool; that pool was removed to cut costs (Nov 2026).
+# Do NOT add a node pool here, and keep nodeSelector/tolerations out of the deployments.
 # Building images and deploying is done by the GitHub Actions workflows in .github/workflows.
 #
 # Run from Azure Cloud Shell (Bash):
@@ -16,9 +19,6 @@ set -euo pipefail
 # ----------------------------------------------------------------------------- names
 RESOURCE_GROUP="FPFL-React-Java"
 CLUSTER="fpfl-cluster"
-NODEPOOL="netpool"
-NODE_COUNT=2
-NODE_SIZE="Standard_B2s"
 NAMESPACE="fpfl"
 JAVA_DB_SECRET="api-db-secret"      # existing Java secret: DB_URL, DB_USERNAME, DB_PASSWORD
 NET_SECRET="api-net-secret"         # new: ConnectionStrings__Fpfl, Auth__SigningKey
@@ -33,22 +33,7 @@ step() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 step "Connecting kubectl to ${CLUSTER}"
 az aks get-credentials -g "$RESOURCE_GROUP" -n "$CLUSTER" --overwrite-existing >/dev/null
 
-# ----------------------------------------------------------------------------- 2. node pool
-step "Node pool ${NODEPOOL} (${NODE_COUNT} x ${NODE_SIZE})"
-if az aks nodepool show -g "$RESOURCE_GROUP" --cluster-name "$CLUSTER" -n "$NODEPOOL" >/dev/null 2>&1; then
-  echo "Already exists; leaving it as is."
-else
-  # The taint keeps everything else off these nodes; the UI-NG/API-NET pods tolerate it.
-  az aks nodepool add \
-    -g "$RESOURCE_GROUP" --cluster-name "$CLUSTER" -n "$NODEPOOL" \
-    --mode User --os-type Linux \
-    --node-count "$NODE_COUNT" --node-vm-size "$NODE_SIZE" \
-    --labels workload=fpfl-net \
-    --node-taints workload=fpfl-net:NoSchedule \
-    -o table
-fi
-
-# ----------------------------------------------------------------------------- 3. secret
+# ----------------------------------------------------------------------------- 2. secret
 step "Secret ${NET_SECRET}"
 if kubectl get secret "$NET_SECRET" -n "$NAMESPACE" >/dev/null 2>&1; then
   echo "Already exists; keeping it (and the signing key, so nobody gets signed out)."
@@ -72,7 +57,7 @@ else
   echo "Created from ${JAVA_DB_SECRET} (database ${DB_NAME} on ${DB_HOST}) with a new signing key."
 fi
 
-# ----------------------------------------------------------------------------- 4. DNS
+# ----------------------------------------------------------------------------- 3. DNS
 step "DNS for ${UI_HOST}.${DOMAIN} and ${API_HOST}.${DOMAIN}"
 INGRESS_IP="$(kubectl get ingress fpfl-api-ingress -n "$NAMESPACE" -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)"
 if [[ -z "$INGRESS_IP" ]]; then
@@ -97,9 +82,9 @@ else
   echo "  A  ${API_HOST}  -> ${INGRESS_IP:-<ingress IP>}"
 fi
 
-# ----------------------------------------------------------------------------- 5. status
+# ----------------------------------------------------------------------------- 4. status
 step "Status"
-kubectl get nodes -l workload=fpfl-net -o wide
+kubectl get pods -n "$NAMESPACE" -o wide
 cat <<DONE
 
 Setup done. Next: run the two GitHub Actions workflows (Actions tab -> "Build and Push FPFL
